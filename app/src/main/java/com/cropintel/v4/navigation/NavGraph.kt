@@ -14,6 +14,12 @@ import com.cropintel.v4.R
 
 sealed class Screen(val route: String) {
     object Home : Screen("home")
+    object Crops : Screen("crops")
+    object Soil : Screen("soil")
+    object Diagnostic : Screen("diagnostic")
+    object Irrigation : Screen("irrigation")
+    object Fertilizers : Screen("fertilizers")
+    object Market : Screen("market")
 }
 
 @Composable
@@ -29,12 +35,31 @@ fun NavGraph(
         modifier = modifier
     ) {
         composable(Screen.Home.route) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = stringResource(id = R.string.app_name))
-            }
+            HomeScreen(navController = navController, lang = lang, onLanguageToggle = onLanguageToggle)
+        }
+
+        composable(Screen.Crops.route) {
+            CropsScreen(navController = navController, lang = lang)
+        }
+
+        composable(Screen.Soil.route) {
+            SoilScreen(navController = navController, lang = lang)
+        }
+
+        composable(Screen.Diagnostic.route) {
+            DiagnosticScreen(navController = navController, lang = lang)
+        }
+
+        composable(Screen.Irrigation.route) {
+            IrrigationScreen(navController = navController, lang = lang)
+        }
+
+        composable(Screen.Fertilizers.route) {
+            FertilizersScreen(navController = navController, lang = lang)
+        }
+
+        composable(Screen.Market.route) {
+            MarketScreen(navController = navController, lang = lang)
         }
     }
 }

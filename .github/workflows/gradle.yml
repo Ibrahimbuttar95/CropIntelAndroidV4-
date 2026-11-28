@@ -23,12 +23,16 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Ensure Gradle Wrapper JAR exists
-        run: |
-          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
-            gradle wrapper --gradle-version 8.7 --distribution-type bin || ./gradlew wrapper
-          fi
-          chmod +x gradlew
+      - name: Set up Gradle
+        if: ${{ !hashFiles('gradle/wrapper/gradle-wrapper.jar') }}
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore Gradle Wrapper JAR
+        if: ${{ !hashFiles('gradle/wrapper/gradle-wrapper.jar') }}
+        run: gradle wrapper
+
+      - name: Make Gradle executable
+        run: chmod +x gradlew
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace

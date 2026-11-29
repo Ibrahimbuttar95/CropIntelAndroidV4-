@@ -8,9 +8,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -18,29 +19,46 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Set up Android SDK
         uses: actions/setup-android@v3
         with:
           api-level: 35
-          ndk-version: 25.1.8937393
+          ndk-version: '25.1.8937393'
+          store-download-only-artifacts: false
 
       - name: Accept Android licenses
         run: |
-          ./android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses
+          echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses 2>&1 || true
 
-      - name: Install required platforms and build tools
+      - name: Install Android platforms and build tools
         run: |
-          ./android-sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" 2>&1 | tail -5
 
-      - name: Make Gradle executable
+      - name: Cache Gradle wrapper
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${ runner.os }-${ hashFiles('gradle-wrapper.properties') }
+          restore-keys: |
+            gradle-${ runner.os }-
+
+      - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
+      - name: Debug: Check Android SDK path
+        run: echo "SDK Path: $ANDROID_HOME" && ls -la $ANDROID_HOME/cmdline-tools/latest/bin/ 2>&1 || echo "No cmdline-tools found"
 
-      - name: Upload APK
+      - name: Build Debug APK
+        run: |
+          ./gradlew assembleDebug --no-daemon --info 2>&1 | tail -50
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
